@@ -1,0 +1,251 @@
+{
+  "company_sample": "Chenab Wholesale Traders, Lahore (fictional)",
+  "period": {
+    "start": "2026-08-31",
+    "end": "2026-11-22",
+    "weeks": 12,
+    "days": 84
+  },
+  "schedule": {
+    "day": "Monday",
+    "time": "08:00",
+    "runs": 12,
+    "recipients": [
+      "owner",
+      "manager",
+      "accountant"
+    ]
+  },
+  "totals": {
+    "orders": 23468,
+    "units": 80812,
+    "revenue": 15693755.43,
+    "cost": 12176252.47,
+    "gross_profit": 3517502.96,
+    "margin_pct": 0.224134,
+    "avg_weekly_revenue": 1307812.95
+  },
+  "weekly": [
+    {
+      "week": "W01",
+      "week_start": "2026-08-31",
+      "week_end": "2026-09-06",
+      "orders": 1747,
+      "units": 6006,
+      "revenue": 1160587.7,
+      "cost": 901041.31,
+      "gross_profit": 259546.39,
+      "margin_pct": 0.223634
+    },
+    {
+      "week": "W02",
+      "week_start": "2026-09-07",
+      "week_end": "2026-09-13",
+      "orders": 1819,
+      "units": 6316,
+      "revenue": 1216540.37,
+      "cost": 942476.3,
+      "gross_profit": 274064.07,
+      "margin_pct": 0.225282
+    },
+    {
+      "week": "W03",
+      "week_start": "2026-09-14",
+      "week_end": "2026-09-20",
+      "orders": 1825,
+      "units": 6271,
+      "revenue": 1214577.19,
+      "cost": 940534.84,
+      "gross_profit": 274042.35,
+      "margin_pct": 0.225628
+    },
+    {
+      "week": "W04",
+      "week_start": "2026-09-21",
+      "week_end": "2026-09-27",
+      "orders": 1836,
+      "units": 6317,
+      "revenue": 1232572.11,
+      "cost": 959646.15,
+      "gross_profit": 272925.96,
+      "margin_pct": 0.221428
+    },
+    {
+      "week": "W05",
+      "week_start": "2026-09-28",
+      "week_end": "2026-10-04",
+      "orders": 1892,
+      "units": 6517,
+      "revenue": 1254812.83,
+      "cost": 970074.06,
+      "gross_profit": 284738.77,
+      "margin_pct": 0.226917
+    },
+    {
+      "week": "W06",
+      "week_start": "2026-10-05",
+      "week_end": "2026-10-11",
+      "orders": 1970,
+      "units": 6790,
+      "revenue": 1320462.65,
+      "cost": 1023825.86,
+      "gross_profit": 296636.79,
+      "margin_pct": 0.224646
+    },
+    {
+      "week": "W07",
+      "week_start": "2026-10-12",
+      "week_end": "2026-10-18",
+      "orders": 1917,
+      "units": 6589,
+      "revenue": 1307390.18,
+      "cost": 1016892.76,
+      "gross_profit": 290497.42,
+      "margin_pct": 0.222196
+    },
+    {
+      "week": "W08",
+      "week_start": "2026-10-19",
+      "week_end": "2026-10-25",
+      "orders": 2027,
+      "units": 7005,
+      "revenue": 1367937.68,
+      "cost": 1059491.42,
+      "gross_profit": 308446.26,
+      "margin_pct": 0.225483
+    },
+    {
+      "week": "W09",
+      "week_start": "2026-10-26",
+      "week_end": "2026-11-01",
+      "orders": 2044,
+      "units": 7024,
+      "revenue": 1380680.24,
+      "cost": 1071492.41,
+      "gross_profit": 309187.83,
+      "margin_pct": 0.223939
+    },
+    {
+      "week": "W10",
+      "week_start": "2026-11-02",
+      "week_end": "2026-11-08",
+      "orders": 2084,
+      "units": 7116,
+      "revenue": 1389774.27,
+      "cost": 1076048.88,
+      "gross_profit": 313725.39,
+      "margin_pct": 0.225738
+    },
+    {
+      "week": "W11",
+      "week_start": "2026-11-09",
+      "week_end": "2026-11-15",
+      "orders": 2107,
+      "units": 7252,
+      "revenue": 1379344.45,
+      "cost": 1067325.12,
+      "gross_profit": 312019.33,
+      "margin_pct": 0.226208
+    },
+    {
+      "week": "W12",
+      "week_start": "2026-11-16",
+      "week_end": "2026-11-22",
+      "orders": 2200,
+      "units": 7609,
+      "revenue": 1469075.76,
+      "cost": 1147403.36,
+      "gross_profit": 321672.4,
+      "margin_pct": 0.218962
+    }
+  ],
+  "categories": [
+    {
+      "category": "Staples",
+      "orders": 9352,
+      "units": 38277,
+      "revenue": 5869239.58,
+      "cost": 4813966.8,
+      "gross_profit": 1055272.78
+    },
+    {
+      "category": "Household",
+      "orders": 3761,
+      "units": 10900,
+      "revenue": 3660115.8,
+      "cost": 2745869.94,
+      "gross_profit": 914245.86
+    },
+    {
+      "category": "Personal Care",
+      "orders": 4490,
+      "units": 11716,
+      "revenue": 3344516.53,
+      "cost": 2412192.04,
+      "gross_profit": 932324.49
+    },
+    {
+      "category": "Beverages",
+      "orders": 5865,
+      "units": 19919,
+      "revenue": 2819883.52,
+      "cost": 2204223.69,
+      "gross_profit": 615659.83
+    }
+  ],
+  "best_week": {
+    "week": "W12",
+    "revenue": 1469075.76
+  },
+  "worst_week": {
+    "week": "W01",
+    "revenue": 1160587.7
+  },
+  "last_week": {
+    "week": "W12",
+    "week_start": "2026-11-16",
+    "week_end": "2026-11-22",
+    "orders": 2200,
+    "units": 7609,
+    "revenue": 1469075.76,
+    "cost": 1147403.36,
+    "gross_profit": 321672.4,
+    "margin_pct": 0.218962
+  },
+  "distribution": {
+    "runs_scheduled": 12,
+    "runs_on_time": 10,
+    "runs_late": 1,
+    "runs_missed": 1,
+    "deliveries_scheduled": 36,
+    "deliveries_sent": 33,
+    "deliveries_missed": 3,
+    "delivery_attempts": 34,
+    "failed_attempts": 1,
+    "retries": 1,
+    "approvals_given": 11,
+    "approvals_on_time": 10,
+    "approvals_late": 1,
+    "approvals_missing": 1,
+    "alerts_total": 3,
+    "alerts_late": 1,
+    "alerts_missed": 1,
+    "alerts_failure": 1,
+    "alerts_open": 1,
+    "alerts_resolved": 2,
+    "on_time_rate_pct": 83.3,
+    "delivery_rate_pct": 91.7
+  },
+  "rejected": [
+    {
+      "date": "2026-09-30",
+      "category": "Staples",
+      "reason": "duplicate date/category row (second copy dropped)"
+    },
+    {
+      "date": "2026-10-14",
+      "category": "Beverages",
+      "reason": "revenue/cost < 0 (impossible)"
+    }
+  ]
+}

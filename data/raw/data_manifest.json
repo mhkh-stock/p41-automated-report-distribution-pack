@@ -1,0 +1,48 @@
+{
+  "project": "P41 Automated Report Distribution & Approval Pack",
+  "company_sample": "Chenab Wholesale Traders, Lahore (fictional)",
+  "seed": 41,
+  "period": {
+    "start": "2026-08-31",
+    "end": "2026-11-22",
+    "weeks": 12,
+    "days": 84
+  },
+  "schedule": {
+    "day": "Monday",
+    "time": "08:00",
+    "runs": 12,
+    "first_run": "2026-09-07 08:00",
+    "last_run": "2026-11-23 08:00"
+  },
+  "recipients": [
+    "owner",
+    "manager",
+    "accountant"
+  ],
+  "categories": [
+    "Staples",
+    "Beverages",
+    "Personal Care",
+    "Household"
+  ],
+  "counts": {
+    "raw_rows_total": 338,
+    "clean_rows": 336
+  },
+  "planted_defects": [
+    {
+      "date": "2026-09-30",
+      "category": "Staples",
+      "problem": "duplicate day/category row",
+      "rule": "second copy dropped"
+    },
+    {
+      "date": "2026-10-14",
+      "category": "Beverages",
+      "problem": "revenue_pkr = -500 (impossible)",
+      "rule": "row rejected, day/category kept from its clean copy"
+    }
+  ],
+  "note": "SAMPLE data generated with a fixed seed. The category parameters above are the generation settings, not measured results - measured results are computed from the generated rows by src/analysis.py and the distribution outcomes by src/distribute.py."
+}

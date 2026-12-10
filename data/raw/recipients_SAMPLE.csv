@@ -1,0 +1,4 @@
+name,role,email,receives,approval_role
+Malik Imran,owner,owner@chenabtraders-sample.pk,Weekly report pack (PDF + workbook) - only after sign-off,Receives the signed-off pack; does not approve
+Sana Tariq,manager,manager@chenabtraders-sample.pk,Weekly report pack (PDF + workbook) + approval request,APPROVER - signs off the pack before it goes to the owner
+Bilal Ahmed,accountant,accounts@chenabtraders-sample.pk,Weekly report pack (PDF + workbook) for the books,Receives the pack; does not approve

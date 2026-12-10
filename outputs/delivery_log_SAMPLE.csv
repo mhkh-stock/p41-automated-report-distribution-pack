@@ -1,0 +1,37 @@
+run_id,recipient_role,recipient_name,scheduled_at,sent_at,status,attempts,note
+R01,owner,Malik Imran,2026-09-07 08:00,2026-09-07 08:00,delivered on time,1,Sent after sign-off
+R01,manager,Sana Tariq,2026-09-07 08:00,2026-09-07 08:00,delivered on time,1,Sent at 08:00
+R01,accountant,Bilal Ahmed,2026-09-07 08:00,2026-09-07 08:00,delivered on time,1,Sent at 08:00
+R02,owner,Malik Imran,2026-09-14 08:00,2026-09-14 08:00,delivered on time,1,Sent after sign-off
+R02,manager,Sana Tariq,2026-09-14 08:00,2026-09-14 08:00,delivered on time,1,Sent at 08:00
+R02,accountant,Bilal Ahmed,2026-09-14 08:00,2026-09-14 08:00,delivered on time,1,Sent at 08:00
+R03,owner,Malik Imran,2026-09-21 08:00,2026-09-21 08:00,delivered on time,1,Sent after sign-off
+R03,manager,Sana Tariq,2026-09-21 08:00,2026-09-21 08:00,delivered on time,1,Sent at 08:00
+R03,accountant,Bilal Ahmed,2026-09-21 08:00,2026-09-21 08:00,delivered on time,1,Sent at 08:00
+R04,owner,Malik Imran,2026-09-28 08:00,2026-09-28 08:00,delivered on time,1,Sent after sign-off
+R04,manager,Sana Tariq,2026-09-28 08:00,2026-09-28 08:00,delivered on time,1,Sent at 08:00
+R04,accountant,Bilal Ahmed,2026-09-28 08:00,2026-09-28 08:00,delivered on time,1,Sent at 08:00
+R05,owner,Malik Imran,2026-10-05 08:00,2026-10-05 08:00,delivered on time,1,Sent after sign-off
+R05,manager,Sana Tariq,2026-10-05 08:00,2026-10-05 08:00,delivered on time,1,Sent at 08:00
+R05,accountant,Bilal Ahmed,2026-10-05 08:00,2026-10-05 08:00,delivered on time,1,Sent at 08:00
+R06,owner,Malik Imran,2026-10-12 08:00,2026-10-12 09:42,delivered late,1,Sent after late sign-off
+R06,manager,Sana Tariq,2026-10-12 08:00,2026-10-12 08:00,delivered on time,1,Sent at 08:00
+R06,accountant,Bilal Ahmed,2026-10-12 08:00,2026-10-12 08:00,delivered on time,1,Sent at 08:00
+R07,owner,Malik Imran,2026-10-19 08:00,2026-10-19 08:00,delivered on time,1,Sent after sign-off
+R07,manager,Sana Tariq,2026-10-19 08:00,2026-10-19 08:00,delivered on time,1,Sent at 08:00
+R07,accountant,Bilal Ahmed,2026-10-19 08:00,2026-10-20 09:00,delivered (retry),2,"First attempt bounced (SMTP 550, mailbox full); auto-retry next morning 09:00, delivered"
+R08,owner,Malik Imran,2026-10-26 08:00,,missed,0,Run missed - no sign-off
+R08,manager,Sana Tariq,2026-10-26 08:00,,missed,0,Run missed - no sign-off
+R08,accountant,Bilal Ahmed,2026-10-26 08:00,,missed,0,Run missed - no sign-off
+R09,owner,Malik Imran,2026-11-02 08:00,2026-11-02 08:00,delivered on time,1,Sent after sign-off
+R09,manager,Sana Tariq,2026-11-02 08:00,2026-11-02 08:00,delivered on time,1,Sent at 08:00
+R09,accountant,Bilal Ahmed,2026-11-02 08:00,2026-11-02 08:00,delivered on time,1,Sent at 08:00
+R10,owner,Malik Imran,2026-11-09 08:00,2026-11-09 08:00,delivered on time,1,Sent after sign-off
+R10,manager,Sana Tariq,2026-11-09 08:00,2026-11-09 08:00,delivered on time,1,Sent at 08:00
+R10,accountant,Bilal Ahmed,2026-11-09 08:00,2026-11-09 08:00,delivered on time,1,Sent at 08:00
+R11,owner,Malik Imran,2026-11-16 08:00,2026-11-16 08:00,delivered on time,1,Sent after sign-off
+R11,manager,Sana Tariq,2026-11-16 08:00,2026-11-16 08:00,delivered on time,1,Sent at 08:00
+R11,accountant,Bilal Ahmed,2026-11-16 08:00,2026-11-16 08:00,delivered on time,1,Sent at 08:00
+R12,owner,Malik Imran,2026-11-23 08:00,2026-11-23 08:00,delivered on time,1,Sent after sign-off
+R12,manager,Sana Tariq,2026-11-23 08:00,2026-11-23 08:00,delivered on time,1,Sent at 08:00
+R12,accountant,Bilal Ahmed,2026-11-23 08:00,2026-11-23 08:00,delivered on time,1,Sent at 08:00
