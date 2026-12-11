@@ -12,6 +12,8 @@ Output: outputs/dist_summary.json (+ mart_weekly / mart_distribution)
 """
 import json
 import sqlite3
+import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,10 @@ OUT = ROOT / "outputs" / "dist_summary.json"
 
 
 def main():
+    if not DB.is_file():
+        print(f"FAIL: missing {DB} - run src/build_pipeline.py and "
+              "src/distribute.py first", file=sys.stderr)
+        raise SystemExit(1)
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
     cur = con.cursor()
@@ -27,12 +33,23 @@ def main():
     cur.execute("DELETE FROM mart_weekly")
     cur.execute("DELETE FROM mart_distribution")
 
+    schedule = [dict(r) for r in con.execute(
+        "SELECT * FROM dim_schedule ORDER BY run_id")]
+    if not schedule:
+        print("FAIL: dim_schedule is empty - re-run src/build_pipeline.py",
+              file=sys.stderr)
+        raise SystemExit(1)
     weekly = []
+    # Every scheduled week appears, even a week with no sales rows
+    # (shown as zeros, never silently dropped from the record).
     for r in con.execute(
-            "SELECT week, MIN(date) AS week_start, MAX(date) AS week_end, "
-            "SUM(orders) AS orders, SUM(units) AS units, "
-            "SUM(revenue_pkr) AS revenue, SUM(cost_pkr) AS cost "
-            "FROM fact_sales GROUP BY week ORDER BY week"):
+            "SELECT s.week, s.week_start, s.week_end, "
+            "COALESCE(SUM(f.orders),0) AS orders, "
+            "COALESCE(SUM(f.units),0) AS units, "
+            "COALESCE(SUM(f.revenue_pkr),0) AS revenue, "
+            "COALESCE(SUM(f.cost_pkr),0) AS cost "
+            "FROM dim_schedule s LEFT JOIN fact_sales f ON f.week = s.week "
+            "GROUP BY s.week, s.week_start, s.week_end ORDER BY s.week"):
         d = dict(r)
         profit = d["revenue"] - d["cost"]
         margin = profit / d["revenue"] if d["revenue"] else 0.0
@@ -100,9 +117,17 @@ def main():
                              "WHERE status LIKE 'resolved%'"),
     }
     dist["on_time_rate_pct"] = round(
-        100.0 * dist["runs_on_time"] / dist["runs_scheduled"], 1)
+        100.0 * dist["runs_on_time"] / dist["runs_scheduled"], 1) \
+        if dist["runs_scheduled"] else 0.0
     dist["delivery_rate_pct"] = round(
-        100.0 * dist["deliveries_sent"] / dist["deliveries_scheduled"], 1)
+        100.0 * dist["deliveries_sent"] / dist["deliveries_scheduled"], 1) \
+        if dist["deliveries_scheduled"] else 0.0
+    dist["missed_weeks"] = [r[0] for r in con.execute(
+        "SELECT week FROM fact_signoff WHERE run_status='missed' "
+        "ORDER BY week")]
+    dist["missed_runs"] = [r[0] for r in con.execute(
+        "SELECT run_id FROM fact_signoff WHERE run_status='missed' "
+        "ORDER BY run_id")]
 
     totals = {
         "orders": sum(w["orders"] for w in weekly),
@@ -111,24 +136,32 @@ def main():
         "cost": round(sum(w["cost"] for w in weekly), 2),
         "gross_profit": round(sum(w["gross_profit"] for w in weekly), 2),
     }
-    totals["margin_pct"] = round(totals["gross_profit"] / totals["revenue"], 6)
+    totals["margin_pct"] = round(totals["gross_profit"] / totals["revenue"], 6) \
+        if totals["revenue"] else 0.0
     totals["avg_weekly_revenue"] = round(totals["revenue"] / len(weekly), 2)
     best = max(weekly, key=lambda w: w["revenue"])
     worst = min(weekly, key=lambda w: w["revenue"])
     last = weekly[-1]
 
     for k, v in dist.items():
-        cur.execute("INSERT INTO mart_distribution VALUES (?,?,?)",
-                    (k, float(v), ""))
+        if isinstance(v, (int, float)):
+            cur.execute("INSERT INTO mart_distribution VALUES (?,?,?)",
+                        (k, float(v), ""))
     con.commit()
 
     summary = {
         "company_sample": "Chenab Wholesale Traders, Lahore (fictional)",
         "period": {"start": weekly[0]["week_start"],
                    "end": weekly[-1]["week_end"], "weeks": len(weekly),
-                   "days": 84},
-        "schedule": {"day": "Monday", "time": "08:00", "runs": 12,
-                     "recipients": ["owner", "manager", "accountant"]},
+                   "days": (date.fromisoformat(weekly[-1]["week_end"])
+                            - date.fromisoformat(weekly[0]["week_start"])
+                            ).days + 1},
+        "schedule": {"day": "Monday", "time": "08:00",
+                     "runs": len(schedule),
+                     "recipients": [r[0] for r in con.execute(
+                         "SELECT role FROM dim_recipients ORDER BY CASE role "
+                         "WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 "
+                         "WHEN 'accountant' THEN 2 ELSE 3 END, role")]},
         "totals": totals,
         "weekly": weekly,
         "categories": categories,
@@ -143,7 +176,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(summary, indent=2))
     print(f"wrote {OUT}")
-    print(f"12-week revenue PKR {totals['revenue']:,.0f}, "
+    print(f"{len(weekly)}-week revenue PKR {totals['revenue']:,.0f}, "
           f"profit PKR {totals['gross_profit']:,.0f}, "
           f"on-time {dist['runs_on_time']}/{dist['runs_scheduled']}, "
           f"missed {dist['runs_missed']}, alerts {dist['alerts_total']}")

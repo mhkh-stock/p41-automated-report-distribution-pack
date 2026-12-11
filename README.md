@@ -103,7 +103,8 @@ did not happen.
 | `src/recalc.py` | Recalculates the workbook in LibreOffice (headless) |
 | `src/build_report.py` | Builds the 2-page report PDF |
 | `src/build_method.py` | Renders docs/method.md as a PDF |
-| `src/checks.py` | Verification suite — 412 checks, all passing (incl. LibreOffice recalc) |
+| `src/checks.py` | Verification suite — 421 checks, all passing (incl. LibreOffice recalc) |
+| `src/run_all.py` | One-command rebuild + checks (`--client` skips SAMPLE generation) |
 | `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `numpy==1.26.4` (Python 3.12) |
 
 ## How it fits together
@@ -122,7 +123,7 @@ Daily file (338 raw rows) ──▶ bronze_sales ──▶ fact_sales (336 clean
                      src/build_workbook.py ──▶ dist_workbook_SAMPLE.xlsx
                      src/build_report.py   ──▶ weekly_report_SAMPLE.pdf
                      src/build_charts.py   ──▶ 2 charts
-                        ▲ src/checks.py verifies all of it (412 checks)
+                        ▲ src/checks.py verifies all of it (421 checks)
 ```
 
 ## Headline numbers (SAMPLE — Chenab Wholesale Traders, 12 weeks)
@@ -188,7 +189,15 @@ MAXIFS/MINIFS/AGGREGATE lookups.
 
 ## Reproduce it (2 minutes)
 
-First time only: `pip install -r requirements.txt`
+First time only: `pip install -r requirements.txt`, then one command
+rebuilds everything and runs all 421 checks:
+
+```bash
+python3 src/run_all.py          # SAMPLE rebuild + checks
+python3 src/run_all.py --client # your CSVs in data/raw/, same pipeline
+```
+
+The individual steps it runs, for reference:
 
 ```bash
 python3 src/generate_data.py   # SAMPLE data -> data/raw/
@@ -200,11 +209,11 @@ python3 src/build_workbook.py  # outputs/dist_workbook_SAMPLE.xlsx
 python3 src/recalc.py          # LibreOffice recalc -> outputs/.recalc/
 python3 src/build_report.py    # outputs/weekly_report_SAMPLE.pdf (2 pages)
 python3 src/build_method.py    # docs/method.pdf
-python3 src/checks.py          # 412 checks — expect all passing
+python3 src/checks.py          # 421 checks — expect all passing
 ```
 
 On a real client file, replace the two CSVs in `data/raw/` with the
-shop's daily file and recipients (same columns), set the schedule
-day/time, approver and cut-off in `src/distribute.py`, and re-run
-steps 2–10. The `.db` file is never committed; it rebuilds from the
+shop's daily file and recipients (same columns), mark the approver in the recipients file, and re-run
+`python3 src/run_all.py --client`. The schedule (weeks, runs) is derived
+from your file's dates; a sign-off after the 17:00 cut-off is a missed run. The `.db` file is never committed; it rebuilds from the
 scripts.

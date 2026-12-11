@@ -8,6 +8,7 @@ Run: python3 src/build_charts.py   (after src/analysis.py)
 Output: outputs/weekly_revenue_trend.png, outputs/category_mix.png
 """
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -24,21 +25,31 @@ RED = "#C0392B"
 
 
 def main():
+    if not SUMMARY.is_file():
+        print(f"FAIL: missing {SUMMARY} - run src/analysis.py first",
+              file=sys.stderr)
+        raise SystemExit(1)
     s = json.loads(SUMMARY.read_text())
+    if not s.get("weekly") or not s.get("categories"):
+        print("FAIL: summary has no weekly/category rows - re-run "
+              "src/analysis.py on a non-empty file", file=sys.stderr)
+        raise SystemExit(1)
     weekly = s["weekly"]
     weeks = [w["week"] for w in weekly]
     revenue = [w["revenue"] for w in weekly]
     avg = s["totals"]["avg_weekly_revenue"]
 
     fig, ax = plt.subplots(figsize=(10, 4.2))
-    colors = [RED if w["week"] == "W08" else NAVY for w in weekly]
+    missed = set(s["distribution"].get("missed_weeks", []))
+    colors = [RED if w["week"] in missed else NAVY for w in weekly]
     ax.bar(weeks, revenue, color=colors)
     ax.axhline(avg, color=GREY, linestyle="--", linewidth=1.2,
-               label=f"12-week average PKR {avg:,.0f}")
+               label=f"{len(weekly)}-week average PKR {avg:,.0f}")
     ax.set_ylabel("Revenue (PKR millions)")
     ax.yaxis.set_major_formatter(
         plt.FuncFormatter(lambda v, _p: f"{v / 1e6:.1f}M"))
-    ax.set_title("Weekly revenue, W01-W12 (Chenab Wholesale Traders, SAMPLE)")
+    ax.set_title(f"Weekly revenue, {weeks[0]}-{weeks[-1]} "
+                 "(Chenab Wholesale Traders, SAMPLE)")
     ax.legend()
     ax.tick_params(axis="x", rotation=0)
     for label in ax.get_xticklabels():
@@ -60,7 +71,7 @@ def main():
     ax.set_xlabel("Revenue (PKR millions)")
     ax.xaxis.set_major_formatter(
         plt.FuncFormatter(lambda v, _p: f"{v / 1e6:.1f}M"))
-    ax.set_title("Revenue by category, 12 weeks (SAMPLE)")
+    ax.set_title(f"Revenue by category, {len(weekly)} weeks (SAMPLE)")
     ax.set_xlim(0, max(rev) * 1.35)
     fig.tight_layout()
     fig.savefig(OUT / "category_mix.png", dpi=150)

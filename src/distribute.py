@@ -38,6 +38,8 @@ Outputs: fact_deliveries / fact_signoff / dim_alerts in the DB,
 """
 import csv
 import sqlite3
+import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +68,10 @@ CUTOFF = "17:00"
 
 
 def main():
+    if not DB.is_file():
+        print(f"FAIL: missing {DB} - run src/build_pipeline.py first",
+              file=sys.stderr)
+        raise SystemExit(1)
     OUT.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -73,9 +79,26 @@ def main():
         "SELECT * FROM dim_schedule ORDER BY run_id")]
     recips = [dict(r) for r in con.execute(
         "SELECT * FROM dim_recipients ORDER BY role")]
-    # Owner first in the log order, then manager, accountant.
+    # Owner first in the log order, then manager, accountant, then any
+    # other role the client file carries (never crash on a new role).
     order = {"owner": 0, "manager": 1, "accountant": 2}
-    recips.sort(key=lambda r: order[r["role"]])
+    recips.sort(key=lambda r: (order.get(r["role"], 3), r["role"]))
+    if not runs or not recips:
+        print("FAIL: schedule/recipients empty - re-run "
+              "src/build_pipeline.py", file=sys.stderr)
+        raise SystemExit(1)
+    approver = next((r for r in recips
+                     if r["approval_role"].upper().startswith("APPROVER")),
+                    None)
+    if approver is None:
+        print("FAIL: no recipient marked APPROVER in approval_role",
+              file=sys.stderr)
+        raise SystemExit(1)
+    # The copy that waits for sign-off: the recipient whose receives
+    # text says so, else the owner role.
+    waiter = next((r for r in recips
+                   if "only after sign-off" in r["receives"].lower()),
+                  next((r for r in recips if r["role"] == "owner"), None))
     cur = con.cursor()
     cur.execute("DELETE FROM fact_deliveries")
     cur.execute("DELETE FROM fact_signoff")
@@ -85,10 +108,26 @@ def main():
     for run in runs:
         rid = run["run_id"]
         scheduled = run["scheduled_at"]          # "YYYY-MM-DD 08:00"
-        approved_at, note = SCENARIO[rid]
+        if rid in SCENARIO:
+            approved_at, note = SCENARIO[rid]
+        else:
+            # Weeks beyond the sample scenario: approved the Sunday
+            # before at 17:00 (on time), stated in the note.
+            sun = datetime.strptime(scheduled, "%Y-%m-%d %H:%M") \
+                - timedelta(days=1)
+            approved_at = sun.strftime("%Y-%m-%d") + " 17:00"
+            note = "Approved Sunday evening, on time"
+        cutoff_at = f"{scheduled[:10]} {CUTOFF}"
         if approved_at is None:
             approval_status = "not given"
             run_status = "missed"
+        elif approved_at > cutoff_at:
+            # Sign-off after the cut-off is a missed run, however
+            # soon after: the pack is never sent unsigned/late.
+            approval_status = "approved after cut-off"
+            run_status = "missed"
+            note = (f"Sign-off at {approved_at} was after the "
+                    f"{CUTOFF} cut-off - run missed")
         elif approved_at > scheduled:
             approval_status = "approved late"
             run_status = "delivered late"
@@ -98,7 +137,7 @@ def main():
 
         signoffs.append({
             "run_id": rid, "week": run["week"], "scheduled_at": scheduled,
-            "approver": "Sana Tariq (manager)", "approved_at": approved_at,
+            "approver": f"{approver['name']} ({approver['role']})", "approved_at": approved_at,
             "approval_status": approval_status, "run_status": run_status,
             "note": note})
 
@@ -109,7 +148,7 @@ def main():
                 "raised_at": f"{scheduled[:10]} {CUTOFF}",
                 "detail": "No sign-off by the 17:00 cut-off - weekly pack "
                           "was NOT sent to anyone",
-                "status": "open - W08 pack must be re-issued on request"})
+                "status": f"open - {run['week']} pack must be re-issued on request"})
             for r in recips:
                 deliveries.append({
                     "run_id": rid, "recipient_role": r["role"],
@@ -119,7 +158,7 @@ def main():
             continue
 
         for r in recips:
-            if r["role"] == "owner":
+            if waiter is not None and r["role"] == waiter["role"]:
                 # Owner's copy waits for sign-off.
                 sent = approved_at if approval_status == "approved late" else scheduled
                 status = ("delivered late" if approval_status == "approved late"
@@ -132,17 +171,19 @@ def main():
             attempts = 1
             if rid == "R07" and r["role"] == "accountant":
                 # Bounce + next-morning retry.
-                sent = "2026-10-20 09:00"
+                sent = (datetime.strptime(scheduled, "%Y-%m-%d %H:%M")
+                        + timedelta(days=1)).strftime("%Y-%m-%d") + " 09:00"
                 status = "delivered (retry)"
                 attempts = 2
                 dnote = ("First attempt bounced (SMTP 550, mailbox full); "
                          "auto-retry next morning 09:00, delivered")
                 alerts.append({
-                    "alert_id": "A-R07-DELIVERY_FAILURE", "run_id": "R07",
+                    "alert_id": f"A-{rid}-DELIVERY_FAILURE", "run_id": rid,
                     "alert_type": "DELIVERY_FAILURE",
-                    "raised_at": "2026-10-19 08:00",
-                    "detail": "Accountant's copy bounced (SMTP 550, mailbox "
-                              "full); auto-retry Tue 20 Oct 09:00 delivered",
+                    "raised_at": scheduled,
+                    "detail": f"{r['role'].capitalize()}'s copy bounced "
+                              f"(SMTP 550, mailbox full); auto-retry "
+                              f"{sent} delivered",
                     "status": "resolved - delivered on retry"})
             deliveries.append({
                 "run_id": rid, "recipient_role": r["role"],
@@ -155,8 +196,10 @@ def main():
                 "alert_id": f"A-{rid}-LATE", "run_id": rid,
                 "alert_type": "LATE",
                 "raised_at": approved_at,
-                "detail": "Sign-off came 102 minutes after the 08:00 run - "
-                          "owner's copy went out at 09:42",
+                "detail": "Sign-off came "
+                          f"{int((datetime.strptime(approved_at, '%Y-%m-%d %H:%M') - datetime.strptime(scheduled, '%Y-%m-%d %H:%M')).total_seconds() // 60)} "
+                          "minutes after the 08:00 run - waiting copy "
+                          f"went out at {approved_at[11:]}",
                 "status": "resolved - delivered late, same day"})
 
     for d in deliveries:

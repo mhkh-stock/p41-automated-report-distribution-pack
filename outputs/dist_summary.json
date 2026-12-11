@@ -234,7 +234,13 @@
     "alerts_open": 1,
     "alerts_resolved": 2,
     "on_time_rate_pct": 83.3,
-    "delivery_rate_pct": 91.7
+    "delivery_rate_pct": 91.7,
+    "missed_weeks": [
+      "W08"
+    ],
+    "missed_runs": [
+      "R08"
+    ]
   },
   "rejected": [
     {

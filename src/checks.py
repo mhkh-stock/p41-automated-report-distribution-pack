@@ -341,7 +341,7 @@ def main():
     check("H weekly profit is a formula",
           isinstance(rp["H18"].value, str) and rp["H18"].value.startswith("=F18-G18"))
     check("H on-time rate is a formula over runs on time",
-          isinstance(rp["B15"].value, str) and rp["B15"].value == "=B11/12")
+          isinstance(rp["B15"].value, str) and rp["B15"].value == "=IF(12=0,0,B11/12)")
 
     check("H recalc copy exists (LibreOffice ran)", RECALC.exists())
     if RECALC.exists():
@@ -457,6 +457,37 @@ def main():
           d["alerts_late"] + d["alerts_missed"] + d["alerts_failure"]
           == d["alerts_total"])
     con.close()
+
+    # ---- K. regression: no hardcoded sample shape in the builders ----
+    builders = {name: (ROOT / "src" / name).read_text()
+                for name in ("build_pipeline.py", "distribute.py",
+                             "analysis.py", "build_charts.py",
+                             "build_workbook.py", "build_report.py")}
+    check("K pipeline derives schedule from file (no fixed start/weeks)",
+          "START = date(2026" not in builders["build_pipeline.py"]
+          and "WEEKS = 12" not in builders["build_pipeline.py"])
+    check("K pipeline validates before deleting the database",
+          builders["build_pipeline.py"].index("read_csv(")
+          < builders["build_pipeline.py"].index("DB.unlink()"))
+    check("K distribute enforces the 17:00 cut-off",
+          "approved after cut-off" in builders["distribute.py"])
+    check("K distribute derives approver from recipients file",
+          "Sana Tariq (manager)" not in builders["distribute.py"])
+    check("K analysis period/schedule derived, missed weeks listed",
+          '"days": 84' not in builders["analysis.py"]
+          and "missed_weeks" in builders["analysis.py"]
+          and s["distribution"].get("missed_weeks") == ["W08"])
+    check("K charts colour missed weeks from summary, not a fixed week",
+          '"W08"' not in builders["build_charts.py"])
+    check("K workbook ranges sized from the data, not the sample",
+          "$339" not in builders["build_workbook.py"]
+          and "F18:F29" not in builders["build_workbook.py"])
+    check("K report names/weeks computed, not typed sample facts",
+          "Sana Tariq" not in builders["build_report.py"]
+          and "Week 12" not in builders["build_report.py"].split(
+              "def main")[1])
+    check("K run_all one-command rebuild exists",
+          (ROOT / "src" / "run_all.py").is_file())
 
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:

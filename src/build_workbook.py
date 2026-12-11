@@ -19,6 +19,7 @@ Output: outputs/dist_workbook_SAMPLE.xlsx
 """
 import json
 import sqlite3
+import sys
 from datetime import date, datetime
 from pathlib import Path
 
@@ -52,6 +53,12 @@ def dt(text):
 
 
 def main():
+    for path, step in ((SUMMARY, "src/analysis.py"),
+                       (DB, "src/build_pipeline.py + src/distribute.py")):
+        if not path.is_file():
+            print(f"FAIL: missing {path} - run {step} first",
+                  file=sys.stderr)
+            raise SystemExit(1)
     s = json.loads(SUMMARY.read_text())
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -70,6 +77,14 @@ def main():
         "SELECT * FROM dim_alerts ORDER BY raised_at")]
     con.close()
 
+    n_weeks = len(s["weekly"])
+    wk_first, wk_last = 18, 17 + n_weeks
+    total_row = wk_last + 1
+    sd_last = 3 + len(sales)
+    so_last = 3 + len(signoffs)
+    dl_last = 3 + len(deliveries)
+    al_last = 3 + max(len(alerts), 1)
+    missed_weeks = s["distribution"].get("missed_weeks", [])
     wb = Workbook()
 
     # ---------- Report (first sheet) ----------
@@ -77,33 +92,37 @@ def main():
     rp.title = "Report"
     rp["A1"] = "P41 - Automated Report Distribution & Approval Pack (SAMPLE)"
     rp["A1"].font = TITLE_FONT
-    rp["A2"] = ("Chenab Wholesale Traders, Lahore (fictional) - weekly sales, "
-                "12 weeks, 31 Aug - 22 Nov 2026. Pack due every Monday 08:00 to "
-                "owner, manager and accountant; the owner's copy waits for the "
-                "manager's sign-off.")
+    rp["A2"] = (f"Chenab Wholesale Traders, Lahore (fictional) - weekly sales, "
+                f"{n_weeks} weeks, {s['period']['start']} to {s['period']['end']}. "
+                f"Pack due every Monday 08:00 to "
+                f"{', '.join(s['schedule']['recipients'])}; the waiting copy "
+                f"waits for sign-off.")
     rp["A2"].alignment = Alignment(wrap_text=True, vertical="top")
     rp.merge_cells("A2:I3")
     header(rp, 4, ["Headline", "Value", "Unit / note"])
     kpis = [
-        ("Total revenue (12 weeks)", "=SUM(F18:F29)", MONEY, "PKR"),
-        ("Total gross profit (12 weeks)", "=SUM(H18:H29)", MONEY, "PKR"),
-        ("Average weekly revenue", "=AVERAGE(F18:F29)", MONEY2, "PKR per week"),
-        ("Best week revenue", "=_xlfn.MAXIFS(F18:F29,F18:F29,\">0\")", MONEY,
-         "PKR, highest of the 12 weeks"),
-        ("Worst week revenue", "=_xlfn.MINIFS(F18:F29,F18:F29,\">0\")", MONEY,
-         "PKR, lowest of the 12 weeks"),
+        (f"Total revenue ({n_weeks} weeks)", f"=SUM(F{wk_first}:F{wk_last})", MONEY, "PKR"),
+        (f"Total gross profit ({n_weeks} weeks)", f"=SUM(H{wk_first}:H{wk_last})", MONEY, "PKR"),
+        ("Average weekly revenue", f"=AVERAGE(F{wk_first}:F{wk_last})", MONEY2, "PKR per week"),
+        ("Best week revenue", f"=_xlfn.MAXIFS(F{wk_first}:F{wk_last},F{wk_first}:F{wk_last},\">0\")", MONEY,
+         f"PKR, highest of the {n_weeks} weeks"),
+        ("Worst week revenue", f"=_xlfn.MINIFS(F{wk_first}:F{wk_last},F{wk_first}:F{wk_last},\">0\")", MONEY,
+         f"PKR, lowest of the {n_weeks} weeks"),
         ("Average revenue per category-day",
-         "=_xlfn.AGGREGATE(1,6,'Sales Data'!F$4:F$339)",
+         f"=_xlfn.AGGREGATE(1,6,'Sales Data'!F$4:F${sd_last})",
          MONEY2, "PKR per category-day (AVERAGE ignoring errors)"),
-        ("Runs delivered on time", "=COUNTIFS('Sign-off'!G$4:G$15,\"delivered on time\")",
-         '0', "of 12 scheduled runs"),
-        ("Runs missed", "=COUNTIF('Sign-off'!G$4:G$15,\"missed\")",
+        ("Runs delivered on time", f"=COUNTIFS('Sign-off'!G$4:G${so_last},\"delivered on time\")",
+         '0', f"of {len(signoffs)} scheduled runs"),
+        ("Runs missed", f"=COUNTIF('Sign-off'!G$4:G${so_last},\"missed\")",
          '0', "runs with no sign-off by the 17:00 cut-off"),
-        ("Recipient deliveries sent", "=COUNTIF('Distribution Log'!G$4:G$39,\"<>missed\")",
-         '0', "of 36 scheduled recipient deliveries"),
-        ("Alerts raised", "=COUNTA('Alerts'!A$4:A$6)",
-         '0', "1 LATE + 1 DELIVERY_FAILURE + 1 MISSED"),
-        ("On-time rate", "=B11/12", PCT, "runs on time / 12 scheduled"),
+        ("Recipient deliveries sent", f"=COUNTIF('Distribution Log'!G$4:G${dl_last},\"<>missed\")",
+         '0', f"of {len(deliveries)} scheduled recipient deliveries"),
+        ("Alerts raised", f"=COUNTA('Alerts'!A$4:A${al_last})",
+         '0', f"{s['distribution']['alerts_late']} LATE + "
+              f"{s['distribution']['alerts_failure']} DELIVERY_FAILURE + "
+              f"{s['distribution']['alerts_missed']} MISSED"),
+        ("On-time rate", f"=IF({len(signoffs)}=0,0,B11/{len(signoffs)})", PCT,
+         f"runs on time / {len(signoffs)} scheduled"),
     ]
     for i, (label, formula, fmt, note) in enumerate(kpis, start=5):
         rp.cell(row=i, column=1, value=label).font = BOLD
@@ -112,8 +131,10 @@ def main():
             c.number_format = fmt
         rp.cell(row=i, column=3, value=note)
     rp["A16"] = ("Weekly table - every number below is a live SUMIFS formula over "
-                 "Sales Data. W08 is the missed week: its sales are real, its pack "
-                 "was never sent.")
+                 "Sales Data. "
+                 + (f"{', '.join(missed_weeks)} is the missed week: its sales are "
+                    "real, its pack was never sent." if missed_weeks
+                    else "No week was missed in this window."))
     rp["A16"].alignment = Alignment(wrap_text=True, vertical="top")
     rp.merge_cells("A16:I16")
     header(rp, 17, ["Week", "Week start", "Week end", "Orders", "Units",
@@ -123,29 +144,34 @@ def main():
         rp.cell(row=i, column=2, value=date.fromisoformat(w["week_start"])).number_format = "yyyy-mm-dd"
         rp.cell(row=i, column=3, value=date.fromisoformat(w["week_end"])).number_format = "yyyy-mm-dd"
         rp.cell(row=i, column=4,
-               value=f"=SUMIFS('Sales Data'!D$4:D$339,'Sales Data'!B$4:B$339,A{i})")
+               value=f"=SUMIFS('Sales Data'!D$4:D${sd_last},'Sales Data'!B$4:B${sd_last},A{i})")
         rp.cell(row=i, column=5,
-               value=f"=SUMIFS('Sales Data'!E$4:E$339,'Sales Data'!B$4:B$339,A{i})")
+               value=f"=SUMIFS('Sales Data'!E$4:E${sd_last},'Sales Data'!B$4:B${sd_last},A{i})")
         rp.cell(row=i, column=6,
-               value=f"=SUMIFS('Sales Data'!F$4:F$339,'Sales Data'!B$4:B$339,A{i})").number_format = MONEY2
+               value=f"=SUMIFS('Sales Data'!F$4:F${sd_last},'Sales Data'!B$4:B${sd_last},A{i})").number_format = MONEY2
         rp.cell(row=i, column=7,
-               value=f"=SUMIFS('Sales Data'!G$4:G$339,'Sales Data'!B$4:B$339,A{i})").number_format = MONEY2
+               value=f"=SUMIFS('Sales Data'!G$4:G${sd_last},'Sales Data'!B$4:B${sd_last},A{i})").number_format = MONEY2
         rp.cell(row=i, column=8, value=f"=F{i}-G{i}").number_format = MONEY2
         rp.cell(row=i, column=9, value=f"=IF(F{i}=0,0,H{i}/F{i})").number_format = PCT
-    rp.cell(row=30, column=1, value="TOTAL").font = BOLD
+    rp.cell(row=total_row, column=1, value="TOTAL").font = BOLD
     for col, letter in ((4, "D"), (5, "E"), (6, "F"), (7, "G"), (8, "H")):
-        c = rp.cell(row=30, column=col, value=f"=SUM({letter}18:{letter}29)")
+        c = rp.cell(row=total_row, column=col,
+                    value=f"=SUM({letter}{wk_first}:{letter}{wk_last})")
         c.font = BOLD
         c.number_format = MONEY2
-    rp.cell(row=30, column=9, value="=IF(F30=0,0,H30/F30)").number_format = PCT
-    rp.cell(row=30, column=9).font = BOLD
+    rp.cell(row=total_row, column=9,
+            value=f"=IF(F{total_row}=0,0,H{total_row}/F{total_row})"
+            ).number_format = PCT
+    rp.cell(row=total_row, column=9).font = BOLD
     for col, w in zip("ABCDEFGHI", (10, 13, 13, 10, 10, 16, 16, 18, 10)):
         rp.column_dimensions[col].width = w
 
     # ---------- Sales Data ----------
     sd = wb.create_sheet("Sales Data")
-    sd["A1"] = ("Daily sales - Chenab Wholesale Traders (SAMPLE), 336 rows "
-                "(84 days x 4 categories). Gross profit and margin are live formulas.")
+    sd["A1"] = (f"Daily sales - Chenab Wholesale Traders (SAMPLE), "
+                f"{len(sales)} rows ({s['period']['days']} days, "
+                f"{len(s['categories'])} categories). Gross profit and "
+                f"margin are live formulas.")
     sd["A1"].font = TITLE_FONT
     header(sd, 3, ["Date", "Week", "Category", "Orders", "Units",
                    "Revenue (PKR)", "Cost (PKR)", "Gross profit (PKR)", "Margin"])
@@ -165,8 +191,9 @@ def main():
 
     # ---------- Distribution Log ----------
     dl = wb.create_sheet("Distribution Log")
-    dl["A1"] = ("Delivery log - 36 scheduled recipient deliveries (12 runs x 3 recipients). "
-                "Sent is blank where the run was missed.")
+    dl["A1"] = (f"Delivery log - {len(deliveries)} scheduled recipient "
+                f"deliveries ({len(signoffs)} runs x {len(recips)} recipients). "
+                f"Sent is blank where the run was missed.")
     dl["A1"].font = TITLE_FONT
     header(dl, 3, ["Run", "Week", "Recipient", "Role", "Scheduled", "Sent",
                    "Status", "Attempts", "Note"])
@@ -243,13 +270,13 @@ def main():
     md["A1"] = "Method & rules (read this before quoting a number)"
     md["A1"].font = TITLE_FONT
     lines = [
-        "Schedule: every Monday 08:00 the pack for the week just ended (Mon-Sun) is due to 3 recipients - owner, manager, accountant.",
+        f"Schedule: every Monday 08:00 the pack for the week just ended (Mon-Sun) is due to {len(recips)} recipients - {', '.join(s['schedule']['recipients'])}.",
         "Approval: the manager signs the pack off. The manager and the accountant get their copies at 08:00; the OWNER's copy waits for sign-off.",
         "Cut-off: no sign-off by Monday 17:00 means the run is MISSED - nobody gets the pack, and a MISSED alert fires. The missed pack is re-issued only on request.",
-        "Late sign-off: sign-off after 08:00 sends the owner's copy late and raises a LATE alert. One late run happened in this sample (R06, 102 minutes late).",
-        "Delivery failure: a bounced copy is retried automatically the next morning at 09:00, once, and raises a DELIVERY_FAILURE alert. One bounce happened in this sample (R07, accountant, SMTP 550 mailbox full).",
+        f"Late sign-off: sign-off after 08:00 (but by the 17:00 cut-off) sends the waiting copy late and raises a LATE alert. {s['distribution']['runs_late']} late run(s) in this window.",
+        f"Delivery failure: a bounced copy is retried automatically the next morning at 09:00, once, and raises a DELIVERY_FAILURE alert. {s['distribution']['alerts_failure']} bounce(s) in this window.",
         "Gross profit = revenue - cost; margin = gross profit / revenue. All weekly totals are live SUMIFS formulas over Sales Data - change a sale and the report changes.",
-        "SAMPLE data: Chenab Wholesale Traders is fictional; the 336 daily rows are generated (seed 41). The schedule, approval flow and failure handling are real - run them on a real shop's daily file the same way.",
+        f"SAMPLE data: Chenab Wholesale Traders is fictional; the {len(sales)} daily rows are generated (seed 41). The schedule, approval flow and failure handling are real - run them on a real shop's daily file the same way.",
     ]
     for i, line in enumerate(lines, start=3):
         c = md.cell(row=i, column=1, value=f"{i - 2}. {line}")
